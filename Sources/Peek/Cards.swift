@@ -297,7 +297,6 @@ private struct RowGlyph: View {
           kind: progress?.isOverdue == true ? .overdue : .running(progress?.fraction),
           size: Metrics.rowGlyph
         )
-        .animation(.linear(duration: 1), value: progress?.fraction)
       }
     } else {
       StateGlyph(kind: GlyphKind(row.state), size: Metrics.rowGlyph)
@@ -343,7 +342,6 @@ private struct RowBar: View {
         .overlay(alignment: .leading) {
           Capsule().fill(progress?.isOverdue == true ? Color.orange : amber)
             .scaleEffect(x: progress?.fraction ?? 0, y: 1, anchor: .leading)
-            .animation(.linear(duration: 1), value: progress?.fraction)
         }
         .padding(.leading, 20)
     }
