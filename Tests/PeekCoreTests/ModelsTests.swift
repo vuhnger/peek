@@ -73,7 +73,7 @@ struct ModelsTests {
     #expect(page.runs[1].createdAt == Date(timeIntervalSince1970: 1_700_000_000))
   }
 
-  @Test func oneBadRunDoesNotDropThePage() throws {
+  @Test func oneBadRunKeepsPage() throws {
     let json = """
       {"total_count": 3, "workflow_runs": [
         {"id": 1, "workflow_id": 2, "created_at": "2023-11-14T22:13:20Z"},
@@ -108,7 +108,7 @@ struct ModelsTests {
     #expect(RunState(status: status, conclusion: conclusion) == expected)
   }
 
-  @Test func runningWinsOverAStaleConclusion() {
+  @Test func runningBeatsStaleConclusion() {
     #expect(RunState(status: "in_progress", conclusion: "failure") == .running)
   }
 

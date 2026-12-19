@@ -33,7 +33,7 @@ struct NotificationTests {
     #expect(NotificationSettings().passed)
   }
 
-  @Test func settingsStoredWithoutThePassedKeyReadAsOn() throws {
+  @Test func missingPassedKeyReadsOn() throws {
     let defaults = UserDefaults(suiteName: UUID().uuidString)!
     let stored = #"{"failed":false,"fixed":true,"started":true}"#
     defaults.set(Data(stored.utf8), forKey: NotificationSettings.key)
@@ -41,7 +41,7 @@ struct NotificationTests {
     #expect(loaded == NotificationSettings(failed: false, fixed: true, started: true, passed: true))
   }
 
-  @Test func thePassedToggleControlsOnlyThePassedKind() {
+  @Test func passedToggleControlsPassedKind() {
     let only = NotificationSettings(failed: false, fixed: false, started: false, passed: true)
     #expect(ToastContent.make(for: event(.passed), settings: only) != nil)
     #expect(ToastContent.make(for: event(.failed), settings: only) == nil)
@@ -49,7 +49,7 @@ struct NotificationTests {
     #expect(ToastContent.make(for: event(.passed), settings: off) == nil)
   }
 
-  @Test func aPassedToastReadsPassedOnTheBranchWithItsPullRequestNumber() throws {
+  @Test func passedToastShowsPullRequest() throws {
     let toast = try #require(
       ToastContent.make(for: event(.passed, pull: 42), settings: NotificationSettings()))
     #expect(toast.glyph == .passed)
@@ -57,7 +57,7 @@ struct NotificationTests {
     #expect(toast.pullRequest == 42)
   }
 
-  @Test func eachToggleControlsOnlyItsOwnEventKind() {
+  @Test func toggleControlsOwnKind() {
     let all = NotificationSettings(failed: true, fixed: true, started: true)
     let none = NotificationSettings(failed: false, fixed: false, started: false)
     for kind in [RunEvent.Kind.failed, .recovered, .started] {
@@ -70,7 +70,7 @@ struct NotificationTests {
     #expect(ToastContent.make(for: event(.started), settings: onlyFailed) == nil)
   }
 
-  @Test func eachKindHasItsGlyphAndSecondLine() throws {
+  @Test func kindHasGlyphAndLine() throws {
     let all = NotificationSettings(failed: true, fixed: true, started: true)
     let failed = try #require(ToastContent.make(for: event(.failed), settings: all))
     #expect(failed.glyph == .failed)
@@ -84,7 +84,7 @@ struct NotificationTests {
     #expect(started.line2 == "Pull request started on fix")
   }
 
-  @Test func carriesTheRunAddressAndPullRequestNumber() throws {
+  @Test func carriesAddressAndNumber() throws {
     let all = NotificationSettings(failed: true, fixed: true, started: true)
     let content = try #require(ToastContent.make(for: event(.failed), settings: all))
     #expect(content.url == URL(string: "https://github.com/o/r/actions/runs/7"))
@@ -93,13 +93,13 @@ struct NotificationTests {
     #expect(pull.pullRequest == 123)
   }
 
-  @Test func theToastAddressPointsAtThePullRequest() throws {
+  @Test func toastAddressIsPullRequest() throws {
     let all = NotificationSettings(failed: true, fixed: true, started: true)
     let pull = try #require(ToastContent.make(for: event(.failed, pull: 123), settings: all))
     #expect(pull.url == URL(string: "https://github.com/o/r/pull/123"))
   }
 
-  @Test func fallsBackWhenFieldsAreMissingAndNeverNamesTheActor() throws {
+  @Test func missingFieldsFallBack() throws {
     let all = NotificationSettings(failed: true, fixed: true, started: true)
     let sparse = try #require(
       ToastContent.make(for: event(.failed, name: nil, branch: nil, url: nil), settings: all))
@@ -108,7 +108,7 @@ struct NotificationTests {
     #expect(!sparse.line2.contains("octocat"))
   }
 
-  @Test func theSignedOutToastHasNoRunAddress() {
+  @Test func signedOutHasNoAddress() {
     let toast = ToastContent.signedOut
     #expect(toast.glyph == .signedOut)
     #expect(toast.line1 == "Signed out of GitHub")
@@ -128,7 +128,7 @@ struct NotificationTests {
     #expect(!texts.contains(where: banned.contains))
   }
 
-  @Test func theStackPutsTheNewestFirstAndDropsTheOldestBeyondThree() {
+  @Test func stackKeepsNewestThree() {
     var stack: [Int] = []
     for value in 1...3 { stack = ToastStack.pushing(value, onto: stack) }
     #expect(stack == [3, 2, 1])

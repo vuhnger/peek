@@ -17,7 +17,7 @@ private func delay(
 }
 
 struct PollPolicyTests {
-  @Test func pollsEveryFourSecondsWhilePanelIsVisibleOrARunIsActive() {
+  @Test func pollsEveryFourSeconds() {
     #expect(delay(after: nil, panelVisible: true) == 4)
     #expect(delay(after: nil, hasActiveRun: true) == 4)
   }
@@ -26,7 +26,7 @@ struct PollPolicyTests {
     #expect(delay(after: nil) == 30)
   }
 
-  @Test func backsOffExponentiallyFromFiveSecondsToTheCap() {
+  @Test func backsOffToCap() {
     let schedule = (1...9).map { delay(after: .transport(.timedOut), failures: $0) }
     #expect(schedule == [5, 10, 20, 40, 80, 160, 300, 300, 300])
   }
@@ -36,13 +36,13 @@ struct PollPolicyTests {
     #expect(delay(after: .server(500), failures: 1, jitter: 0.5) == 5.625)
   }
 
-  @Test func jitterStillSpreadsRetriesAtTheCap() {
+  @Test func jitterSpreadsRetriesAtCap() {
     #expect(delay(after: .server(500), failures: 30, jitter: 0) == 300)
     #expect(delay(after: .server(500), failures: 30, jitter: 0.5) == 337.5)
     #expect(delay(after: .server(500), failures: 30, jitter: 1) == 375)
   }
 
-  @Test func clampsJitterToTheUnitInterval() {
+  @Test func clampsJitterToUnitInterval() {
     #expect(delay(after: .server(500), failures: 1, jitter: 7) == 6.25)
     #expect(delay(after: .server(500), failures: 1, jitter: -3) == 5)
     #expect(delay(after: .server(500), failures: 1, jitter: .nan) == 5)
@@ -62,11 +62,11 @@ struct PollPolicyTests {
     #expect(PollPolicy.failures(after: .rateLimited(resumeAt: at(10)), previous: 2) == 2)
   }
 
-  @Test func waitsUntilTheRateLimitResumeDate() {
+  @Test func waitsForRateLimitResume() {
     #expect(delay(after: .rateLimited(resumeAt: at(90)), panelVisible: true) == 90)
   }
 
-  @Test func neverPollsFasterThanTheFloorWhileRateLimited() {
+  @Test func limitedPollsStayAboveFloor() {
     #expect(delay(after: .rateLimited(resumeAt: at(-5))) == 5)
     #expect(delay(after: .rateLimited(resumeAt: at(0))) == 5)
     #expect(delay(after: .rateLimited(resumeAt: at(2))) == 5)
@@ -78,7 +78,7 @@ struct PollPolicyTests {
     #expect(delay(after: .unauthorized, hasActiveRun: true) == 60)
   }
 
-  @Test func notFoundDoesNotHammerTheServer() {
+  @Test func notFoundBacksOff() {
     #expect(delay(after: .notFound, panelVisible: true) == 30)
   }
 
@@ -88,7 +88,7 @@ struct PollPolicyTests {
     #expect(delay(after: .unauthorized, wokeFromSleep: true) == 0)
   }
 
-  @Test func wakeFromSleepStillRespectsARateLimit() {
+  @Test func wakeRespectsRateLimit() {
     #expect(delay(after: .rateLimited(resumeAt: at(90)), wokeFromSleep: true) == 90)
   }
 

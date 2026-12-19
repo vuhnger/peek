@@ -120,7 +120,7 @@ private func repo(host: String, id: Int = 1) -> Repo {
 
 @MainActor
 struct MonitorProviderTests {
-  @Test func onlyDisplayedRunsAreResolvedAndTheNumberReachesTheRow() async {
+  @Test func onlyDisplayedRunsResolveNumbers() async {
     let github = RecordingProvider(repo: repo(host: Repo.githubHost))
     let monitor = Monitor(github: github, gitLab: { [] })
     await monitor.pollOnce()
@@ -129,7 +129,7 @@ struct MonitorProviderTests {
     #expect(rows.contains { $0.pullRequest == 42 })
   }
 
-  @Test func notificationsCoverTheSameRunsAsThePanel() async {
+  @Test func notificationsMatchPanelRuns() async {
     let github = ScriptedProvider(repo: repo(host: Repo.githubHost))
     let monitor = Monitor(github: github, gitLab: { [] })
     var events: [RunEvent] = []
@@ -149,7 +149,7 @@ struct MonitorProviderTests {
     #expect(events.map(\.run.id) == shown)
   }
 
-  @Test func aFailingGitLabHostLeavesGitHubResultsIntact() async {
+  @Test func partialFailureKeepsGitHub() async {
     for failure in [GitHubError.unauthorized, .transport(.timedOut), .server(500), .decoding] {
       let monitor = Monitor(
         github: FakeProvider(host: Repo.githubHost, repo: repo(host: Repo.githubHost), runId: 5),
@@ -169,7 +169,7 @@ struct MonitorProviderTests {
     }
   }
 
-  @Test func aFailingGitHubLeavesGitLabCardsInPlace() async {
+  @Test func partialFailureKeepsGitLab() async {
     let monitor = Monitor(
       github: FakeProvider(
         host: Repo.githubHost, repo: repo(host: Repo.githubHost), runId: 5,
@@ -199,7 +199,7 @@ struct MonitorProviderTests {
     #expect(Set(rows.map(ObjectIdentifier.init)).count == 3)
   }
 
-  @Test func aGitLabSignOutReportsOnItsOwnSessionChannel() async {
+  @Test func signOutUsesOwnChannel() async {
     let monitor = Monitor(
       github: FakeProvider(host: Repo.githubHost, repo: repo(host: Repo.githubHost), runId: 5),
       gitLab: {

@@ -39,13 +39,13 @@ struct RepoDiscoveryTests {
     #expect(result.repos.map(\.name) == ["edge"])
   }
 
-  @Test func aRunOlderThanSevenDaysDoesNotCount() async {
+  @Test func weekOldRunIgnored() async {
     let result = await discover(
       candidates: [repo("a"), repo("b")], runs: ["a": -7 * day, "b": -7 * day - 1])
     #expect(result.repos.map(\.name) == ["a"])
   }
 
-  @Test func neverProbesReposOutsideTheWindow() async {
+  @Test func neverProbesReposOutsideWindow() async {
     let probed = Probed()
     _ = await RepoDiscovery.discover(
       previous: [], now: now,
@@ -57,7 +57,7 @@ struct RepoDiscoveryTests {
     #expect(await probed.names == ["new"])
   }
 
-  @Test func keepsTheEightNewestRuns() async {
+  @Test func keepsEightNewestRuns() async {
     let names = (0..<10).map { "r\($0)" }
     let result = await discover(
       candidates: names.map { repo($0) },
@@ -82,13 +82,13 @@ struct RepoDiscoveryTests {
     #expect(result.error == nil)
   }
 
-  @Test func aSuccessfulDiscoveryWithNothingReplacesThePreviousList() async {
+  @Test func emptyDiscoveryReplacesPrevious() async {
     let result = await discover(previous: [repo("stale")], candidates: [repo("a")], runs: [:])
     #expect(result.repos.isEmpty)
     #expect(result.error == nil)
   }
 
-  @Test func aFailedCandidateListKeepsThePreviousList() async {
+  @Test func failedCandidatesKeepPrevious() async {
     let previous = [repo("kept")]
     let result = await RepoDiscovery.discover(
       previous: previous, now: now, candidates: { throw GitHubError.transport(.timedOut) },
@@ -100,7 +100,7 @@ struct RepoDiscoveryTests {
     GitHubError.transport(.notConnectedToInternet), .rateLimited(resumeAt: at(60)), .unauthorized,
     .server(502),
   ])
-  func aFailedProbeKeepsThePreviousListInsteadOfShowingPartialResults(error: GitHubError) async {
+  func failedProbeKeepsPreviousList(error: GitHubError) async {
     let previous = [repo("kept")]
     let result = await discover(
       previous: previous, candidates: [repo("a"), repo("b")], runs: ["a": -60],

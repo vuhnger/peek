@@ -15,17 +15,17 @@ struct RunRowModelTests {
     return try JSONDecoder.github.decode(WorkflowRun.self, from: Data(json.utf8))
   }
 
-  @Test func showsThePullRequestNumberNotTheRunNumber() throws {
+  @Test func showsPullRequestNumber() throws {
     let row = RunRowModel(run: try run(pullRequests: "[{\"number\": 7}]"), eta: nil)
     #expect(row.pullRequest == 7)
   }
 
-  @Test func showsNothingWithoutAPullRequest() throws {
+  @Test func showsNothingWithoutPullRequest() throws {
     #expect(RunRowModel(run: try run(pullRequests: "[]"), eta: nil).pullRequest == nil)
     #expect(RunRowModel(run: try run(pullRequests: nil), eta: nil).pullRequest == nil)
   }
 
-  @Test func updatingFollowsTheNewRun() throws {
+  @Test func updatingFollowsNewRun() throws {
     let row = RunRowModel(run: try run(pullRequests: nil), eta: nil)
     row.update(run: try run(pullRequests: "[{\"number\": 12}]"), eta: nil)
     #expect(row.pullRequest == 12)

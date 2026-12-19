@@ -19,7 +19,7 @@ private func makeScript(_ body: String, in directory: URL, name: String = "gh") 
 struct GhTokenReaderTests {
   private let directory = makeDirectory()
 
-  @Test func returnsTheTrimmedTokenAndPassesTheExpectedArguments() async {
+  @Test func trimsTokenAndPassesArguments() async {
     let script = makeScript(
       """
       [ "$*" = "auth token --hostname github.com" ] || exit 2
@@ -28,7 +28,7 @@ struct GhTokenReaderTests {
     #expect(await GhTokenReader.read(paths: [script], timeout: 5) == "ghp_abc123")
   }
 
-  @Test func returnsNilOnANonZeroExitEvenWithOutput() async {
+  @Test func nilOnNonZeroExit() async {
     let script = makeScript("echo ghp_abc123\nexit 1", in: directory)
     #expect(await GhTokenReader.read(paths: [script], timeout: 5) == nil)
   }
@@ -40,7 +40,7 @@ struct GhTokenReaderTests {
     #expect(await GhTokenReader.read(paths: [silent], timeout: 5) == nil)
   }
 
-  @Test func returnsNilAndStopsWaitingWhenTheBinaryHangs() async {
+  @Test func returnsNilWhenBinaryHangs() async {
     let script = makeScript("exec sleep 30", in: directory)
     let started = Date()
     #expect(await GhTokenReader.read(paths: [script], timeout: 0.3) == nil)
@@ -52,14 +52,14 @@ struct GhTokenReaderTests {
     #expect(await GhTokenReader.read(paths: [missing], timeout: 5) == nil)
   }
 
-  @Test func usesTheFirstExistingCandidate() async {
+  @Test func usesFirstExistingCandidate() async {
     let missing = directory.appendingPathComponent("absent").path
     let first = makeScript("echo first", in: directory, name: "first")
     let second = makeScript("echo second", in: directory, name: "second")
     #expect(await GhTokenReader.read(paths: [missing, first, second], timeout: 5) == "first")
   }
 
-  @Test func doesNotFallBackToAnotherBinaryWhenTheFirstFails() async {
+  @Test func noFallbackToOtherBinary() async {
     let failing = makeScript("exit 1", in: directory, name: "failing")
     let working = makeScript("echo ghp_abc123", in: directory, name: "working")
     #expect(await GhTokenReader.read(paths: [failing, working], timeout: 5) == nil)
