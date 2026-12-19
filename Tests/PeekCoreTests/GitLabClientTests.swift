@@ -138,7 +138,7 @@ struct GitLabClientTests {
     ("failed", .failed), ("canceled", .neutral), ("skipped", .neutral), ("manual", .neutral),
     ("somethingNew", .neutral),
   ])
-  func mapsEveryPipelineStatusToARunState(status: String, expected: RunState) {
+  func mapsPipelineStatus(status: String, expected: RunState) {
     let mapped = GitLabMapping.status(status)
     #expect(RunState(status: mapped.status, conclusion: mapped.conclusion) == expected)
   }
@@ -152,18 +152,18 @@ struct GitLabClientTests {
   @Test(arguments: [
     ("refs/merge-requests/12/head", 12), ("refs/merge-requests/7/merge", 7),
   ])
-  func readsTheMergeRequestNumberFromTheRef(ref: String, number: Int) {
+  func numberFromRef(ref: String, number: Int) {
     #expect(GitLabMapping.mergeRequestNumber(ref: ref) == number)
   }
 
   @Test(arguments: [
     "main", "refs/merge-requests/x/head", "refs/merge-requests/12", "refs/heads/12",
   ])
-  func aPlainRefHasNoMergeRequestNumber(ref: String) {
+  func plainRefHasNoNumber(ref: String) {
     #expect(GitLabMapping.mergeRequestNumber(ref: ref) == nil)
   }
 
-  @Test func projectsBecomeReposWithTheFullPathAndTheHost() async throws {
+  @Test func projectsBecomeRepos() async throws {
     let client = makeClient(handler: route)
     let repos = try await client.repos()
     #expect(repos.map(\.fullName) == ["acme/platform/api", "acme/docs"])
@@ -189,7 +189,7 @@ struct GitLabClientTests {
     #expect(running.pullRequestNumber == nil)
   }
 
-  @Test func aMergeRequestPipelineCarriesTheMergeRequestNumberAndSourceBranch() async throws {
+  @Test func mergeRequestPipelineCarriesNumber() async throws {
     let client = makeClient { request in
       request.url?.path == "/api/v4/projects/101/pipelines"
         ? reply("gitlab-mr-pipelines") : route(request)
@@ -202,14 +202,14 @@ struct GitLabClientTests {
     #expect(run.state == .queued)
   }
 
-  @Test func theViewersPipelinesAreMarkedAsTheirs() async throws {
+  @Test func viewerPipelinesAreMarkedMine() async throws {
     let client = makeClient(handler: route)
     let runs = try await client.runs(repo: project)
     #expect(runs.first { $0.id == 9003 }?.actor?.login == "vuhnger")
     #expect(runs.first { $0.id == 9002 }?.actor == nil)
   }
 
-  @Test func discoveryAsksForTheViewersPipelinesSinceTheCutoff() async throws {
+  @Test func discoveryAsksViewerPipelines() async throws {
     let client = makeClient(handler: route)
     let run = try await client.latestRun(repo: project, actor: "vuhnger", since: t0)
     #expect(run?.id == 9003)
@@ -218,7 +218,7 @@ struct GitLabClientTests {
     #expect(query.contains("created_after="))
   }
 
-  @Test func everyRequestHasATimeoutBearerTokenAndTheConfiguredHost() async throws {
+  @Test func requestsCarryTokenAndHost() async throws {
     let client = makeClient(handler: route)
     _ = try await client.viewer()
     let request = try #require(LabStub.requests.first)
@@ -238,7 +238,7 @@ struct GitLabClientTests {
     #expect(LabStub.requests[1].value(forHTTPHeaderField: "If-None-Match") == "\"e1\"")
   }
 
-  @Test func a401IsUnauthorizedAndNoTokenNeverLeavesTheProcess() async {
+  @Test func status401IsUnauthorized() async {
     let client = makeClient { _ in StubReply(status: 401) }
     await #expect(throws: GitHubError.unauthorized) { try await client.repos() }
     let missing = makeClient(token: nil) { _ in reply("gitlab-projects") }
@@ -253,12 +253,12 @@ struct GitLabClientTests {
     }
   }
 
-  @Test func aTransportFailureIsReportedNotThrownAsSomethingElse() async {
+  @Test func transportFailureReported() async {
     let client = makeClient { _ in StubReply(error: URLError(.cannotConnectToHost)) }
     await #expect(throws: GitHubError.transport(.cannotConnectToHost)) { try await client.repos() }
   }
 
-  @Test func theCardShowsMainAndTheViewersOwnMergeRequestsOnly() async throws {
+  @Test func cardShowsOwnRequests() async throws {
     let client = makeClient(handler: busyRoute)
     let runs = try await client.runs(repo: project)
     let group = try #require(

@@ -15,12 +15,12 @@ struct FeedbackTests {
       .first { $0.name == name }?.value
   }
 
-  @Test func addressesTheMailToTheMaintainer() {
+  @Test func addressesMailToMaintainer() {
     #expect(url().scheme == "mailto")
     #expect(url().path == "victor.uhnger@gmail.com")
   }
 
-  @Test func setsTheSubject() {
+  @Test func setsSubject() {
     #expect(value("subject") == "Peek feedback")
   }
 

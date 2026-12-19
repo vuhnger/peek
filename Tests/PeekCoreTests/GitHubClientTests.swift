@@ -52,7 +52,7 @@ private func lookups() -> [URLRequest] {
 
 @Suite(.serialized)
 struct GitHubClientTests {
-  @Test func eachRequestHasAFifteenSecondTimeoutAndIgnoresLocalCaches() async throws {
+  @Test func timeoutAndNoLocalCache() async throws {
     let (client, _) = makeClient { _ in ok("user") }
     _ = try await client.viewer()
     let request = try #require(StubProtocol.requests.first)
@@ -60,7 +60,7 @@ struct GitHubClientTests {
     #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
   }
 
-  @Test func aMergedPullRequestRunGetsItsNumberFromTheCommitLookup() async throws {
+  @Test func mergedRunNumberFromCommit() async throws {
     let (client, _) = makeClient { _ in
       StubReply(status: 200, body: Data(#"[{"number": 42}]"#.utf8))
     }
@@ -69,7 +69,7 @@ struct GitHubClientTests {
     #expect(lookups().first?.url?.path == "/repos/o/r/commits/abc/pulls")
   }
 
-  @Test func aFailedLookupKeepsTheRunAndRetriesOnTheNextCall() async throws {
+  @Test func failedLookupRetriesNextCall() async throws {
     let (client, _) = makeClient { _ in
       lookups().count == 1
         ? StubReply(status: 500) : StubReply(status: 200, body: Data(#"[{"number": 9}]"#.utf8))
@@ -81,7 +81,7 @@ struct GitHubClientTests {
     #expect(lookups().count == 2)
   }
 
-  @Test func aCachedShaMakesNoSecondLookupAndAnEmptyAnswerIsCachedToo() async throws {
+  @Test func cachedShaSkipsSecondLookup() async throws {
     let (client, _) = makeClient { _ in StubReply(status: 200, body: Data("[]".utf8)) }
     for _ in 1...3 { _ = await client.resolvingPullRequests([pullRun("abc")], repo: lookupRepo) }
     #expect(lookups().count == 1)
@@ -96,7 +96,7 @@ struct GitHubClientTests {
     #expect(lookups().count == 3)
   }
 
-  @Test func runsThatAlreadyHaveANumberOrAreNotPullRequestsMakeNoLookup() async throws {
+  @Test func numberedRunsSkipLookup() async throws {
     let (client, _) = makeClient { _ in StubReply(status: 500) }
     let linked = makeRun(id: 2, event: "pull_request", pull: 5, sha: "abc")
     let runs = await client.resolvingPullRequests(
@@ -119,7 +119,7 @@ struct GitHubClientTests {
     #expect(StubProtocol.requests[2].value(forHTTPHeaderField: "If-None-Match") == nil)
   }
 
-  @Test func a404EvictsTheOldEntry() async throws {
+  @Test func status404EvictsOldEntry() async throws {
     let (client, _) = makeClient { _ in
       switch StubProtocol.requests.count {
       case 1: ok("runs", headers: ["ETag": "\"abc\""])
@@ -133,7 +133,7 @@ struct GitHubClientTests {
     #expect(StubProtocol.requests[2].value(forHTTPHeaderField: "If-None-Match") == nil)
   }
 
-  @Test func aChangedTokenClearsTheCache() async throws {
+  @Test func changedTokenClearsCache() async throws {
     let (client, _) = makeClient(tokens: ["old", "new"]) { request in
       let bearer = request.value(forHTTPHeaderField: "Authorization")
       switch StubProtocol.requests.count {
@@ -163,7 +163,7 @@ struct GitHubClientTests {
       StubProtocol.requests.first?.url?.path == "/repos/Some-Org_1/swift.format-2/actions/runs")
   }
 
-  @Test func branchesReturnTheNamesFromTheRecordedList() async throws {
+  @Test func branchesReturnRecordedNames() async throws {
     let (client, _) = makeClient { _ in ok("branches") }
     let names = try await client.branches(owner: "swiftlang", name: "swift-format")
     #expect(
@@ -176,7 +176,7 @@ struct GitHubClientTests {
         == "https://api.github.com/repos/swiftlang/swift-format/branches?per_page=100")
   }
 
-  @Test func aFullPageOfBranchesMeansTheListIsIncompleteAndUnknown() async throws {
+  @Test func fullBranchPageIsUnknown() async throws {
     let page = (0..<100).map { #"{"name":"b\#($0)"}"# }.joined(separator: ",")
     let (client, _) = makeClient { _ in
       StubReply(status: 200, body: Data("[\(page)]".utf8))
@@ -204,7 +204,7 @@ struct GitHubClientTests {
     #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
   }
 
-  @Test func theActorQueryAsksForOneRunSinceTheCutoffDay() async throws {
+  @Test func actorQueryAsksOneRun() async throws {
     let (client, _) = makeClient { _ in ok("actor-runs") }
     let run = try await client.latestRun(
       owner: "vuhnger", name: "peek", actor: "vuhnger",
@@ -216,7 +216,7 @@ struct GitHubClientTests {
         + "?actor=vuhnger&created=%3E%3D2026-10-21&per_page=1")
   }
 
-  @Test func anEmptyActorQueryMeansNoRun() async throws {
+  @Test func emptyActorQueryNoRun() async throws {
     let (client, _) = makeClient { _ in
       StubReply(status: 200, body: Data("{\"total_count\":0,\"workflow_runs\":[]}".utf8))
     }
@@ -224,7 +224,7 @@ struct GitHubClientTests {
     #expect(run == nil)
   }
 
-  @Test func requestsTheThreeEndpoints() async throws {
+  @Test func requestsThreeEndpoints() async throws {
     let (client, _) = makeClient { request in
       switch request.url?.path {
       case "/user": ok("user")
@@ -245,7 +245,7 @@ struct GitHubClientTests {
       ])
   }
 
-  @Test func revalidatesWithETagAndServesTheCachedBodyOn304() async throws {
+  @Test func etagServesCachedOn304() async throws {
     let (client, _) = makeClient { request in
       if request.value(forHTTPHeaderField: "If-None-Match") == "\"abc\"" {
         return StubReply(status: 304)
@@ -270,7 +270,7 @@ struct GitHubClientTests {
     #expect(StubProtocol.requests[1].value(forHTTPHeaderField: "If-None-Match") == nil)
   }
 
-  @Test func reReadsTheTokenOnceOn401AndRetries() async throws {
+  @Test func rereadsTokenOn401() async throws {
     let (client, calls) = makeClient(tokens: ["old", "new"]) { request in
       request.value(forHTTPHeaderField: "Authorization") == "Bearer new"
         ? ok("user") : StubReply(status: 401)
@@ -280,7 +280,7 @@ struct GitHubClientTests {
     #expect(StubProtocol.requests.count == 2)
   }
 
-  @Test func staysUnauthorizedWhenTheNewTokenFailsToo() async {
+  @Test func newTokenFailureStaysUnauthorized() async {
     let (client, calls) = makeClient(tokens: ["secret-1", "secret-2"]) { _ in
       StubReply(status: 401)
     }
@@ -290,21 +290,21 @@ struct GitHubClientTests {
     #expect(!"\(GitHubError.unauthorized)".contains("secret"))
   }
 
-  @Test func doesNotRetryWhenTheTokenIsUnchanged() async {
+  @Test func sameTokenDoesNotRetry() async {
     let (client, calls) = makeClient(tokens: ["same"]) { _ in StubReply(status: 401) }
     await #expect(throws: GitHubError.unauthorized) { try await client.viewer() }
     #expect(calls.count == 2)
     #expect(StubProtocol.requests.count == 1)
   }
 
-  @Test func missingTokenIsUnauthorizedWithoutANetworkCall() async {
+  @Test func missingTokenIsUnauthorizedOffline() async {
     let (client, _) = makeClient(tokens: [nil]) { _ in ok("user") }
     await #expect(throws: GitHubError.unauthorized) { try await client.viewer() }
     #expect(StubProtocol.requests.isEmpty)
   }
 
   @Test(arguments: [403, 429])
-  func primaryRateLimitResumesAtTheResetDate(status: Int) async {
+  func primaryLimitResumesAtReset(status: Int) async {
     let (client, _) = makeClient { _ in
       StubReply(
         status: status,
@@ -324,7 +324,7 @@ struct GitHubClientTests {
     }
   }
 
-  @Test func forbiddenWithQuotaLeftIsNotARateLimit() async {
+  @Test func forbiddenWithQuotaNotLimited() async {
     let (client, _) = makeClient { _ in
       StubReply(status: 403, headers: ["x-ratelimit-remaining": "42"])
     }
@@ -361,7 +361,7 @@ struct GitHubClientTests {
     await #expect(throws: GitHubError.decoding) { try await client.viewer() }
   }
 
-  @Test func followsRenamedRepoRedirectsAndKeepsTheToken() async throws {
+  @Test func renamedRepoRedirectKeepsToken() async throws {
     let target = "https://api.github.com/repositories/42/actions/runs?per_page=100"
     let (client, _) = makeClient { request in
       request.url?.path.hasPrefix("/repos/old/") == true
@@ -374,7 +374,7 @@ struct GitHubClientTests {
     #expect(last.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
   }
 
-  @Test func dropsTheTokenWhenRedirectedToAnotherHost() async throws {
+  @Test func crossHostRedirectDropsToken() async throws {
     let (client, _) = makeClient { request in
       request.url?.host == "api.github.com"
         ? StubReply(status: 302, headers: ["Location": "https://example.com/x"]) : ok("user")

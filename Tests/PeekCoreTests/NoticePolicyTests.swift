@@ -17,7 +17,7 @@ struct NoticePolicyTests {
     #expect(notice() == nil)
   }
 
-  @Test func repositoryNotFoundStaysInsideItsCard() {
+  @Test func notFoundStaysInCard() {
     #expect(notice(errors: [.notFound, .notFound]) == nil)
   }
 
@@ -30,17 +30,17 @@ struct NoticePolicyTests {
     #expect(notice(errors: [.notFound, .unauthorized, .transport(.timedOut)]) == .signedOut)
   }
 
-  @Test func noRunsInTheWindowIsReportedWhenSignedIn() {
+  @Test func noRunsInWindowReported() {
     #expect(notice(repos: 0) == .noRecentRuns)
     #expect(notice(token: false, repos: 0) == .signedOut)
   }
 
-  @Test func aFailedDiscoveryWithNoListShowsTheErrorNotTheEmptyState() {
+  @Test func failedDiscoveryShowsError() {
     #expect(notice(repos: 0, errors: [.transport(.timedOut)]) == .offline(since: at(0)))
     #expect(notice(repos: 0, errors: [.server(500)]) == .unavailable(since: at(0)))
   }
 
-  @Test func rateLimitUsesTheLatestResumeDate() {
+  @Test func rateLimitUsesLatestResume() {
     #expect(
       notice(errors: [.rateLimited(resumeAt: at(60)), .rateLimited(resumeAt: at(300))])
         == .rateLimited(until: at(300)))
@@ -52,7 +52,7 @@ struct NoticePolicyTests {
         == .rateLimited(until: at(60)))
   }
 
-  @Test func transportErrorsMeanOfflineWithTheAgeOfTheData() {
+  @Test func transportErrorsMeanOffline() {
     #expect(notice(errors: [.transport(.notConnectedToInternet)]) == .offline(since: at(0)))
     #expect(
       notice(errors: [.server(502), .transport(.timedOut)], updated: nil)

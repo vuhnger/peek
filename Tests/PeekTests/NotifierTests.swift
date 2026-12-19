@@ -22,7 +22,7 @@ struct NotifierTests {
     Notifier(defaults: defaults, show: { shown.show($0) })
   }
 
-  @Test func theSignedOutToastWaitsForASecondSignedOutResult() {
+  @Test func signedOutNeedsSecondResult() {
     let shown = Shown()
     let notifier = make(shown)
     notifier.observe(.signedOut)
@@ -31,7 +31,7 @@ struct NotifierTests {
     #expect(shown.contents == [.signedOut])
   }
 
-  @Test func aDroppedSignedOutToastIsShownLater() {
+  @Test func droppedToastShowsLater() {
     let shown = Shown()
     shown.accepts = false
     let notifier = make(shown)
@@ -44,7 +44,7 @@ struct NotifierTests {
     #expect(shown.contents.count == 1)
   }
 
-  @Test func theSignedOutToastIsShownOncePerEpisode() {
+  @Test func signedOutOncePerEpisode() {
     let shown = Shown()
     let notifier = make(shown)
     for state in [SessionState.signedOut, .signedOut, .unknown, .signedOut] {
@@ -57,7 +57,7 @@ struct NotifierTests {
     #expect(shown.contents.count == 2)
   }
 
-  @Test func aRestartDuringAnEpisodeDoesNotShowAgain() {
+  @Test func restartDoesNotReshow() {
     let defaults = freshDefaults()
     let shown = Shown()
     let first = make(shown, defaults: defaults)
@@ -69,7 +69,7 @@ struct NotifierTests {
     #expect(shown.contents.count == 1)
   }
 
-  @Test func runEventsFollowTheSettings() {
+  @Test func runEventsFollowSettings() {
     let shown = Shown()
     let notifier = make(shown)
     notifier.deliver([failedEvent()])
