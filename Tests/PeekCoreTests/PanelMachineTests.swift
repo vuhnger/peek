@@ -20,7 +20,7 @@ private func hoverOpen() -> PanelMachine {
 }
 
 struct PanelMachineTests {
-  @Test func dwellOpensTheHoverPanel() {
+  @Test func dwellOpensHoverPanel() {
     var machine = PanelMachine()
     let effects = machine.handle(onIcon)
     let dwell = timer(effects)
@@ -31,7 +31,7 @@ struct PanelMachineTests {
     #expect(machine.phase == .hoverOpen)
   }
 
-  @Test func leavingBeforeTheDwellEndsNeverOpens() {
+  @Test func leavingEarlyNeverOpens() {
     var machine = PanelMachine()
     let dwell = timer(machine.handle(onIcon))!
     #expect(machine.handle(away) == [.cancelTimer])
@@ -39,7 +39,7 @@ struct PanelMachineTests {
     #expect(machine.phase == .hidden)
   }
 
-  @Test func reenteringStartsAFreshDwellAndIgnoresTheStaleOne() {
+  @Test func reenteringStartsFreshDwell() {
     var machine = PanelMachine()
     let first = timer(machine.handle(onIcon))!
     _ = machine.handle(away)
@@ -49,7 +49,7 @@ struct PanelMachineTests {
     #expect(machine.handle(.timer(second)) == [.show(pinned: false)])
   }
 
-  @Test func repeatedPointerReportsOnTheIconKeepOneDwell() {
+  @Test func repeatedReportsKeepOneDwell() {
     var machine = PanelMachine()
     #expect(timer(machine.handle(onIcon)) != nil)
     #expect(machine.handle(onIcon).isEmpty)
@@ -66,12 +66,12 @@ struct PanelMachineTests {
     #expect(machine.phase == .hidden)
   }
 
-  @Test func theGraceIsNoLongerThanOneFrameOfPointerEvents() {
+  @Test func graceIsOnePointerFrame() {
     #expect(PanelMachine.grace <= 0.05)
     #expect(PanelMachine.grace > 0)
   }
 
-  @Test func crossingTheGapFromIconToPanelNeverHides() {
+  @Test func crossingGapNeverHides() {
     var machine = hoverOpen()
     let grace = timer(machine.handle(away))!
     #expect(grace.delay == PanelMachine.grace)
@@ -95,7 +95,7 @@ struct PanelMachineTests {
     #expect(machine.phase == .hoverOpen)
   }
 
-  @Test func returningDuringGraceCancelsTheClose() {
+  @Test func returningDuringGraceCancelsClose() {
     var machine = hoverOpen()
     let grace = timer(machine.handle(away))!
     #expect(machine.handle(onPanel) == [.cancelTimer])
@@ -113,7 +113,7 @@ struct PanelMachineTests {
     #expect(machine.phase == .pinned)
   }
 
-  @Test func clickOnAHoverOpenPanelPinsIt() {
+  @Test func clickPinsHoverPanel() {
     var machine = hoverOpen()
     #expect(machine.handle(.iconClick) == [.show(pinned: true)])
     #expect(machine.phase == .pinned)
@@ -130,7 +130,7 @@ struct PanelMachineTests {
     #expect(machine.phase == .hidden)
   }
 
-  @Test func hotkeyOpensFromHiddenAndFromTheDwell() {
+  @Test func hotkeyOpensFromHidden() {
     var machine = PanelMachine()
     #expect(machine.handle(.hotkey) == [.show(pinned: true)])
     #expect(machine.phase == .pinned)
@@ -161,7 +161,7 @@ struct PanelMachineTests {
     #expect(machine.phase == .hidden)
   }
 
-  @Test func staleGraceTimerCannotCloseAPinnedPanel() {
+  @Test func staleGraceKeepsPinnedPanel() {
     var machine = hoverOpen()
     let grace = timer(machine.handle(away))!
     _ = machine.handle(.iconClick)
@@ -169,7 +169,7 @@ struct PanelMachineTests {
     #expect(machine.phase == .pinned)
   }
 
-  @Test func staleGraceTimerCannotCloseAHotkeyOpenedPanel() {
+  @Test func staleGraceKeepsHotkeyPanel() {
     var machine = hoverOpen()
     let grace = timer(machine.handle(away))!
     #expect(machine.handle(.hotkey).contains(.hide))
@@ -188,7 +188,7 @@ struct PanelMachineTests {
     #expect(machine.phase == .hidden)
   }
 
-  @Test func graceTimerFromAnEarlierCloseCannotCloseALaterHoverOpen() {
+  @Test func oldTimerKeepsHoverOpen() {
     var machine = hoverOpen()
     let oldGrace = timer(machine.handle(away))!
     _ = machine.handle(onIcon)
@@ -198,7 +198,7 @@ struct PanelMachineTests {
     #expect(machine.handle(.timer(newGrace)) == [.hide])
   }
 
-  @Test func closingByClickWhilePointerRestsOnTheIconDoesNotReopen() {
+  @Test func clickCloseDoesNotReopen() {
     var machine = PanelMachine()
     _ = machine.handle(onIcon)
     _ = machine.handle(.iconClick)
@@ -210,14 +210,14 @@ struct PanelMachineTests {
     #expect(machine.phase == .opening)
   }
 
-  @Test func escapeWhilePointerRestsOnTheIconDoesNotReopen() {
+  @Test func escapeCloseDoesNotReopen() {
     var machine = hoverOpen()
     _ = machine.handle(.escape)
     #expect(machine.handle(onIcon).isEmpty)
     #expect(machine.phase == .hidden)
   }
 
-  @Test func hoverWorksAgainAfterAGraceClose() {
+  @Test func hoverWorksAfterGraceClose() {
     var machine = hoverOpen()
     let grace = timer(machine.handle(away))!
     _ = machine.handle(.timer(grace))
@@ -226,7 +226,7 @@ struct PanelMachineTests {
     #expect(machine.handle(.timer(dwell!)) == [.show(pinned: false)])
   }
 
-  @Test func hoverWorksAfterAHotkeyOpenAndCloseWhileThePointerWasAway() {
+  @Test func hoverWorksAfterHotkeyClose() {
     var machine = PanelMachine()
     _ = machine.handle(away)
     _ = machine.handle(.hotkey)
@@ -235,7 +235,7 @@ struct PanelMachineTests {
     #expect(machine.phase == .opening)
   }
 
-  @Test func hoverWorksAfterAnEscapeCloseWhileThePointerWasAway() {
+  @Test func hoverWorksAfterEscapeClose() {
     var machine = PanelMachine()
     _ = machine.handle(.hotkey)
     _ = machine.handle(away)
@@ -243,7 +243,7 @@ struct PanelMachineTests {
     #expect(timer(machine.handle(onIcon))?.kind == .dwell)
   }
 
-  @Test func theMachineRemembersTheIconStateSeenWhilePinned() {
+  @Test func remembersIconStateWhilePinned() {
     var machine = PanelMachine()
     _ = machine.handle(.hotkey)
     _ = machine.handle(onIcon)
@@ -254,7 +254,7 @@ struct PanelMachineTests {
     #expect(timer(machine.handle(onIcon)) != nil)
   }
 
-  @Test func aHoverOpenedPanelNeverRequestsKeyFocus() {
+  @Test func hoverPanelNeverTakesFocus() {
     var machine = PanelMachine()
     var effects = machine.handle(onIcon)
     let dwell = timer(effects)!

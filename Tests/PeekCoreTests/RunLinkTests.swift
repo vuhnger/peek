@@ -18,7 +18,7 @@ struct RunLinkTests {
       github.targetLink(host: "github.com")?.absoluteString == "https://github.com/o/r/pull/7")
   }
 
-  @Test func aGitLabMergeRequestPipelineLinksToTheMergeRequest() {
+  @Test func mergeRequestLinksToRequest() {
     let gitlab = run(url: "https://gitlab.com/g/sub/p/-/pipelines/9", pull: 12, mergeRequest: true)
     #expect(
       gitlab.targetLink(host: "gitlab.com")?.absoluteString
@@ -35,7 +35,7 @@ struct RunLinkTests {
   @Test(arguments: [
     "http://github.com/o/r/actions/runs/9", "https://evil.example/o/r/actions/runs/9",
   ])
-  func aLinkThatIsNotHTTPSOnTheProviderHostIsRejected(link: String) {
+  func nonHTTPSLinkRejected(link: String) {
     #expect(run(url: link, pull: 7).targetLink(host: "github.com") == nil)
   }
 }

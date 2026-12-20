@@ -17,7 +17,7 @@ private func place(icon: CGRect, screens: [PanelPlacement.Screen] = [main]) -> C
 }
 
 @Suite struct PanelPlacementTests {
-  @Test func cardSitsLikeANativeMenuUnderTheIcon() throws {
+  @Test func cardSitsUnderIcon() throws {
     let icon = CGRect(x: 1000, y: 1084, width: 34, height: 33)
     let origin = try #require(place(icon: icon))
     let card = CGRect(
@@ -26,34 +26,34 @@ private func place(icon: CGRect, screens: [PanelPlacement.Screen] = [main]) -> C
     #expect(card.maxY == icon.minY - PanelPlacement.gap)
   }
 
-  @Test func shiftsLeftNearTheRightEdge() throws {
+  @Test func shiftsLeftNearRightEdge() throws {
     let icon = CGRect(x: 1700, y: 1084, width: 28, height: 33)
     let origin = try #require(place(icon: icon))
     #expect(
       origin.x + size.width - inset.trailing == main.visibleFrame.maxX - PanelPlacement.margin)
   }
 
-  @Test func shiftsRightNearTheLeftEdge() throws {
+  @Test func shiftsRightNearLeftEdge() throws {
     let icon = CGRect(x: 2, y: 1084, width: 28, height: 33)
     let origin = try #require(place(icon: icon))
     #expect(origin.x + inset.leading == main.visibleFrame.minX + PanelPlacement.margin)
   }
 
-  @Test func usesTheScreenTheIconIsOn() throws {
+  @Test func usesScreenWithIcon() throws {
     let icon = CGRect(x: 3000, y: 1055, width: 34, height: 25)
     let origin = try #require(place(icon: icon, screens: [main, second]))
     #expect(origin.x + inset.leading == icon.minX - PanelPlacement.leadingOffset)
     #expect(origin.y + size.height - inset.top == icon.minY - PanelPlacement.gap)
   }
 
-  @Test func clampsAgainstTheSecondScreenRightEdge() throws {
+  @Test func clampsAtSecondScreenEdge() throws {
     let icon = CGRect(x: 3630, y: 1055, width: 34, height: 25)
     let origin = try #require(place(icon: icon, screens: [main, second]))
     #expect(
       origin.x + size.width - inset.trailing == second.visibleFrame.maxX - PanelPlacement.margin)
   }
 
-  @Test func returnsNothingWhenNoScreenHoldsTheIcon() {
+  @Test func noScreenReturnsNothing() {
     let icon = CGRect(x: 9000, y: 9000, width: 34, height: 25)
     #expect(place(icon: icon, screens: [main, second]) == nil)
   }

@@ -14,12 +14,12 @@ struct ShortcutTests {
     #expect(shortcut.display == "Ctrl+Opt+Shift+Cmd+G")
   }
 
-  @Test func specialKeyUsesItsName() {
+  @Test func specialKeyUsesOwnName() {
     let shortcut = Shortcut(keyCode: 49, modifiers: [.command], characters: " ")
     #expect(shortcut?.display == "Cmd+Space")
   }
 
-  @Test func functionKeyUsesItsName() {
+  @Test func functionKeyUsesOwnName() {
     let shortcut = Shortcut(keyCode: 111, modifiers: [.control], characters: "\u{F70F}")
     #expect(shortcut?.display == "Ctrl+F12")
   }
@@ -34,7 +34,7 @@ struct ShortcutTests {
     #expect(Shortcut(keyCode: 0, modifiers: [.shift, .command], characters: "a") != nil)
   }
 
-  @Test func rejectsKeysWithoutAPrintableCharacter() {
+  @Test func rejectsKeysWithoutPrintableCharacter() {
     #expect(Shortcut(keyCode: 117, modifiers: [.command], characters: "\u{F728}") == nil)
     #expect(Shortcut(keyCode: 0, modifiers: [.command], characters: nil) == nil)
   }

@@ -27,7 +27,7 @@ private func kinds(_ events: [RunEvent]) -> [RunEvent.Kind] {
 }
 
 struct RunTrackerTests {
-  @Test func firstPollPerRepoIsASilentBaseline() {
+  @Test func firstPollIsSilentBaseline() {
     var tracker = RunTracker()
     #expect(
       tracker.ingest(repo: "o/a", runs: [running(1), failed(2, branch: "x")]).isEmpty)
@@ -49,7 +49,7 @@ struct RunTrackerTests {
     #expect(kinds(tracker.ingest(repo: "o/a", runs: [running(2)])) == [.started])
   }
 
-  @Test func doesNotReportAQueuedRunAsStarted() {
+  @Test func queuedRunIsNotStarted() {
     var tracker = RunTracker()
     _ = tracker.ingest(repo: "o/a", runs: [passed(1)])
     #expect(tracker.ingest(repo: "o/a", runs: [queued(2)]).isEmpty)
@@ -152,7 +152,7 @@ struct RunTrackerTests {
     #expect(events.isEmpty)
   }
 
-  @Test func usesOnlyTheNewestRunPerKeyOnARawNewestFirstPage() {
+  @Test func newestRunPerKeyOnly() {
     var tracker = RunTracker()
     _ = tracker.ingest(repo: "o/a", runs: [passed(1)])
     let page = [running(3), failed(2), passed(1)]
@@ -164,7 +164,7 @@ struct RunTrackerTests {
     #expect(kinds(tracker.ingest(repo: "o/a", runs: finished)) == [.failed])
   }
 
-  @Test func neverFiresTheSameEventTwice() {
+  @Test func neverFiresSameEventTwice() {
     var tracker = RunTracker()
     _ = tracker.ingest(repo: "o/a", runs: [passed(1)])
     #expect(kinds(tracker.ingest(repo: "o/a", runs: [running(2)])) == [.started])
@@ -175,7 +175,7 @@ struct RunTrackerTests {
     #expect(tracker.ingest(repo: "o/a", runs: [failed(2)]).isEmpty)
   }
 
-  @Test func keepsTheFiredSetBoundedToRunsStillOnThePage() {
+  @Test func firedSetStaysBounded() {
     var tracker = RunTracker()
     _ = tracker.ingest(repo: "o/a", runs: [passed(0)])
     for id in 1...100 {
@@ -185,7 +185,7 @@ struct RunTrackerTests {
     #expect(tracker.firedCount <= 2)
   }
 
-  @Test func pruningOneRepoLeavesTheOthersDeduplicated() {
+  @Test func pruningKeepsOtherReposDeduplicated() {
     var tracker = RunTracker()
     _ = tracker.ingest(repo: "o/a", runs: [passed(1)])
     _ = tracker.ingest(repo: "o/b", runs: [passed(2)])

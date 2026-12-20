@@ -4,7 +4,7 @@ import Testing
 @testable import PeekCore
 
 struct RunGroupingTests {
-  @Test func keepsOnlyTheNewestRunPerWorkflowBranchAndHeadRepository() {
+  @Test func keepsNewestRunPerKey() {
     let runs = [
       makeRun(id: 1, workflow: 1, branch: "main", created: 0),
       makeRun(id: 2, workflow: 1, branch: "main", created: 10),
@@ -15,7 +15,7 @@ struct RunGroupingTests {
     #expect(Set(latest.map(\.id)) == [2, 3, 4])
   }
 
-  @Test func forkRunsWithTheSameBranchNameDoNotCollide() {
+  @Test func sameNameForkBranchesSeparate() {
     let runs = [
       makeRun(id: 1, branch: "fix", created: 0, headRepo: 1),
       makeRun(id: 2, branch: "fix", created: 10, headRepo: 2),
@@ -23,7 +23,7 @@ struct RunGroupingTests {
     #expect(Set(RunGrouping.latestRuns(runs).map(\.id)) == [1, 2])
   }
 
-  @Test func myBranchesIncludeActorTriggeringActorAndTheDefaultBranch() {
+  @Test func myBranchesIncludeActors() {
     let runs = [
       makeRun(id: 1, branch: "main", actor: "other"),
       makeRun(id: 2, branch: "mine", actor: "me"),
@@ -35,7 +35,7 @@ struct RunGroupingTests {
     #expect(Set(kept.map(\.id)) == [1, 2, 3, 5])
   }
 
-  @Test func aForkBranchNamedLikeTheDefaultBranchIsNotTheDefaultBranch() {
+  @Test func forkBranchLikeDefaultDiffers() {
     let runs = [
       makeRun(id: 1, branch: "main", headRepo: 1),
       makeRun(id: 2, branch: "main", conclusion: "failure", actor: "stranger", headRepo: 2),
@@ -44,7 +44,7 @@ struct RunGroupingTests {
     #expect(kept.map(\.id) == [1])
   }
 
-  @Test func myForkBranchesAreMineButOtherForksWithTheSameBranchNameAreNot() {
+  @Test func ownForkBranchesAreMine() {
     let runs = [
       makeRun(id: 1, branch: "fix", actor: "me", headRepo: 2),
       makeRun(id: 2, branch: "fix", actor: "stranger", headRepo: 3),
@@ -53,7 +53,7 @@ struct RunGroupingTests {
     #expect(kept.map(\.id) == [1])
   }
 
-  @Test func aFailingForkMainDoesNotTurnTheRepoRed() {
+  @Test func failingForkMainStaysGreen() {
     let repo = RepoRuns(
       id: 1, fullName: "o/r", defaultBranch: "main",
       runs: [
@@ -92,7 +92,7 @@ struct RunGroupingTests {
     #expect(branches[2].runs.map(\.id) == [3, 5])
   }
 
-  @Test func aNewerPassedBranchComesBeforeAnOlderFailedBranch() {
+  @Test func newerPassedBranchFirst() {
     let repo = RepoRuns(
       id: 1, fullName: "o/r", defaultBranch: "main",
       runs: [
@@ -104,7 +104,7 @@ struct RunGroupingTests {
     #expect(group.state == .failed)
   }
 
-  @Test func aNewerPassedRunComesBeforeAnOlderFailedRunInOneBranch() {
+  @Test func newerPassedRunFirst() {
     let repo = RepoRuns(
       id: 1, fullName: "o/r", defaultBranch: "main",
       runs: [
@@ -125,7 +125,7 @@ struct RunGroupingTests {
     #expect(groups.map(\.fullName) == ["o/newer", "o/older"])
   }
 
-  @Test func appliesTheFilterBeforeGrouping() {
+  @Test func appliesFilterBeforeGrouping() {
     let repo = RepoRuns(
       id: 1, fullName: "o/r", defaultBranch: "main",
       runs: [

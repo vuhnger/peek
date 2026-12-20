@@ -45,7 +45,7 @@ struct FormattingTests {
     #expect(!Formatting.remaining(-.infinity).isEmpty)
   }
 
-  @Test func stripsTheBotSuffixOnly() {
+  @Test func stripsBotSuffixOnly() {
     #expect(Formatting.login("dependabot[bot]") == "dependabot")
     #expect(Formatting.login("octocat") == "octocat")
     #expect(Formatting.login("a[bot]b") == "a[bot]b")

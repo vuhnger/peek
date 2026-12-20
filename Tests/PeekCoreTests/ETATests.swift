@@ -8,7 +8,7 @@ struct ETATests {
     id: 999, workflow: 1, status: "in_progress", conclusion: nil, event: "push",
     created: 10_000, started: 10_000)
 
-  @Test func usesTheMedianOfTheNewestTenSuccessfulRunsOfTheSameWorkflowAndEvent() {
+  @Test func medianOfNewestTenRuns() {
     var runs = [
       successfulRun(id: 1, created: 0, duration: 1000),
       successfulRun(id: 2, created: 1, duration: 1000),
@@ -30,7 +30,7 @@ struct ETATests {
     #expect(estimate?.sampleCount == 10)
   }
 
-  @Test func medianOfAnOddCountIsTheMiddleValue() {
+  @Test func oddMedianIsMiddle() {
     let runs = [
       successfulRun(id: 1, created: 0, duration: 60),
       successfulRun(id: 2, created: 1, duration: 600),
@@ -41,7 +41,7 @@ struct ETATests {
     #expect(estimate?.sampleCount == 3)
   }
 
-  @Test func reportsTheSampleCountSoTheUICanMarkLowConfidence() {
+  @Test func reportsSampleCount() {
     let runs = [
       successfulRun(id: 1, created: 0, duration: 60),
       successfulRun(id: 2, created: 1, duration: 100),
@@ -68,14 +68,14 @@ struct ETATests {
     #expect(estimate?.sampleCount == 1)
   }
 
-  @Test func progressIsTheElapsedShareOfTheMedian() {
+  @Test func progressIsElapsedMedianShare() {
     let progress = ETA.progress(elapsed: 30, median: 120)
     #expect(progress.fraction == 0.25)
     #expect(!progress.isOverdue)
     #expect(progress.overdueBy == 0)
   }
 
-  @Test func takesTheNewestTenSuccessfulRunsBeforeDroppingUnusableOnes() {
+  @Test func usesNewestTenSuccessfulRuns() {
     var runs = (1...4).map { makeRun(id: $0, created: TimeInterval(1000 + $0)) }
     runs += (1...6).map {
       successfulRun(id: 10 + $0, created: TimeInterval(500 + $0), duration: Double($0) * 10)
@@ -106,7 +106,7 @@ struct ETATests {
     #expect(progress.overdueBy == 30)
   }
 
-  @Test func reachingTheMedianExactlyIsNotOverdue() {
+  @Test func exactMedianIsNotOverdue() {
     let progress = ETA.progress(elapsed: 120, median: 120)
     #expect(progress.fraction == 1)
     #expect(!progress.isOverdue)
