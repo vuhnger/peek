@@ -56,7 +56,7 @@ struct SessionTests {
     #expect(SessionPolicy.sample(signedOutSignal: true, anySuccess: true) == .signedOut)
   }
 
-  @Test func successSignsIn() {
+  @Test func successfulSignIn() {
     #expect(SessionPolicy.sample(signedOutSignal: false, anySuccess: true) == .signedIn)
   }
 
